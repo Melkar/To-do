@@ -1,0 +1,2432 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#333333" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Tareas" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Tareas del día</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,700&display=swap" />
+  <style>
+    :root {
+      --bg: #333333;
+      --surface: #4d4d4d;
+      --item-bg: #3d3d3d;
+      --surface-hover: #575757;
+      --border: #666666;
+      --text: #ffffff;
+      --muted: #e2e2e2;
+      --accent: #f97316;
+      --accent-hover: #ea580c;
+      --accent-light: #fb923c;
+      --danger: #fca5a5;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      padding: max(1.5rem, env(safe-area-inset-top)) 1rem max(1.5rem, env(safe-area-inset-bottom));
+      touch-action: manipulation;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 660px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.5rem;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+      height: fit-content;
+    }
+
+    .day-tabs {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-bottom: 1rem;
+    }
+
+    .tab-btn {
+      padding: 0.42rem 0.9rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .date-picker {
+      margin-left: auto;
+      padding: 0.32rem 0.55rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--item-bg);
+      color: var(--text);
+      color-scheme: dark;
+      font-size: 0.8rem;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    header.header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .header-info {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.3;
+      color: var(--text);
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.82rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pill-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.15rem 0.55rem;
+      border-radius: 999px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .pill-badge.points {
+      border-color: var(--accent);
+      color: var(--accent-light);
+    }
+
+    .ring-wrap {
+      position: relative;
+      width: 86px;
+      height: 86px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .progress-ring {
+      display: block;
+      width: 86px;
+      height: 86px;
+    }
+
+    .ring-pct {
+      position: absolute;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+    }
+
+    .ring-pct.complete {
+      color: var(--accent-light);
+    }
+
+    .ring-wrap.fixed-ring-wrap {
+      width: 64px;
+      height: 64px;
+    }
+
+    .ring-wrap.fixed-ring-wrap .progress-ring {
+      width: 64px;
+      height: 64px;
+    }
+
+    .ring-pct.fixed {
+      font-size: 0.82rem;
+      color: #fbbf24;
+    }
+
+    .fixed-header-left {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .fixed-panel {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-left: 4px solid #fbbf24;
+      border-radius: 12px;
+      padding: 0.9rem 1rem;
+      margin-bottom: 1.1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+
+    .fixed-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .fixed-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #ffffff;
+      letter-spacing: 0.01em;
+    }
+
+    .fixed-stats {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.82rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+    }
+
+    .fixed-pct {
+      font-weight: 700;
+      color: #fbbf24;
+    }
+
+    .fixed-bar-track {
+      width: 100%;
+      height: 7px;
+      background: var(--surface);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .fixed-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #f59e0b, #fbbf24);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .fixed-form {
+      display: flex;
+      gap: 0.45rem;
+    }
+
+    .fixed-input {
+      flex: 1;
+      padding: 0.45rem 0.75rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--item-bg);
+      color: var(--text);
+      font-size: 0.88rem;
+      outline: none;
+    }
+
+    .fixed-input::placeholder {
+      color: #cfcfcf;
+    }
+
+    .fixed-input:focus {
+      border-color: #fbbf24;
+    }
+
+    .fixed-add-btn {
+      padding: 0.45rem 0.85rem;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .fixed-add-btn:hover {
+      background: var(--accent-hover);
+    }
+
+    .fixed-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .fixed-item {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.55rem 0.7rem;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--item-bg);
+    }
+
+    .fixed-item.done {
+      opacity: 0.6;
+    }
+
+    .fixed-check {
+      width: 1.2rem;
+      height: 1.2rem;
+      accent-color: #fbbf24;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .fixed-text {
+      flex: 1;
+      font-size: 1.06rem;
+      font-weight: 600;
+      color: #ffffff;
+      cursor: pointer;
+      user-select: none;
+      word-break: break-word;
+    }
+
+    .fixed-item.done .fixed-text {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .fixed-empty {
+      font-size: 0.82rem;
+      color: var(--muted);
+      text-align: center;
+      padding: 0.45rem;
+    }
+
+    .section-divider {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 0.5rem;
+    }
+
+    .add-form {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 0.85rem;
+    }
+
+    .add-input {
+      flex: 1;
+      padding: 0.65rem 0.85rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--item-bg);
+      color: var(--text);
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .add-input::placeholder {
+      color: #cfcfcf;
+    }
+
+    .add-input:focus {
+      border-color: var(--accent);
+    }
+
+    .add-btn {
+      padding: 0.65rem 1.1rem;
+      border: none;
+      border-radius: 10px;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+      white-space: nowrap;
+    }
+
+    .add-btn:hover {
+      background: var(--accent-hover);
+    }
+
+    .carryover-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.55rem 0.8rem;
+      margin-bottom: 0.85rem;
+      border-radius: 10px;
+      background: var(--bg);
+      border: 1px dashed var(--accent);
+      font-size: 0.82rem;
+      color: var(--text);
+    }
+
+    .carryover-btn {
+      padding: 0.3rem 0.65rem;
+      border-radius: 6px;
+      border: none;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.75rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .toggle-hide {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-hide input {
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .clear-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.8rem;
+      padding: 0.2rem 0.45rem;
+      border-radius: 6px;
+    }
+
+    .clear-btn:hover {
+      color: var(--danger);
+      background: var(--bg);
+    }
+
+    ul.todo-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .todo-item {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.65rem 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--item-bg);
+      transition: background 0.15s, opacity 0.2s, border-color 0.15s;
+    }
+
+    .todo-item:hover {
+      background: var(--surface-hover);
+    }
+
+    .todo-item.running {
+      border-color: var(--accent);
+    }
+
+    .todo-item.done {
+      opacity: 0.6;
+    }
+
+    .todo-num {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      width: 1.2rem;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .todo-check {
+      width: 1.15rem;
+      height: 1.15rem;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .todo-text {
+      flex: 1;
+      font-size: 0.94rem;
+      cursor: pointer;
+      user-select: none;
+      word-break: break-word;
+    }
+
+    .todo-item.done .todo-text {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .timer-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.2rem 0.45rem;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .todo-item.running .timer-box {
+      border-color: var(--accent);
+    }
+
+    .timer-btn {
+      background: var(--accent);
+      color: #ffffff;
+      border: none;
+      width: 1.45rem;
+      height: 1.45rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.7rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .timer-btn:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .timer-btn:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    .timer-readout {
+      font-size: 0.78rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+      min-width: 3.1rem;
+      text-align: center;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 0.15rem;
+      opacity: 0.8;
+    }
+
+    .todo-item:hover .actions {
+      opacity: 1;
+    }
+
+    .icon-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      width: 1.65rem;
+      height: 1.65rem;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.82rem;
+    }
+
+    .icon-btn:hover:not(:disabled) {
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .icon-btn.del:hover {
+      color: var(--danger);
+    }
+
+    .icon-btn:disabled {
+      opacity: 0.25;
+      cursor: default;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 2rem 1rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+    }
+
+    .motivation-box {
+      margin-top: 1.25rem;
+      padding: 1.1rem 1.25rem;
+      border-radius: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--accent);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 0.45rem;
+    }
+
+    .motivation-box.celebrate {
+      border-color: var(--accent);
+      background: linear-gradient(135deg, #333333, #443124);
+    }
+
+    .motivation-text {
+      font-size: 1.12rem;
+      font-weight: 700;
+      font-style: italic;
+      color: var(--text);
+      line-height: 1.45;
+      text-align: center;
+    }
+
+    .motivation-author {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--accent-light);
+      text-align: center;
+    }
+
+    .bible-box {
+      margin-top: 0.55rem;
+      padding-top: 0.65rem;
+      border-top: 1px solid var(--border);
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.25rem;
+      text-align: center;
+    }
+
+    .bible-text {
+      font-size: 0.88rem;
+      font-style: italic;
+      color: var(--muted);
+      line-height: 1.45;
+      max-width: 52ch;
+    }
+
+    .bible-ref {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--accent-light);
+      letter-spacing: 0.01em;
+    }
+
+    .points-footer {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-top: 0.25rem;
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Calendar View */
+    .cal-section {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .cal-summary {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.6rem;
+    }
+
+    .summary-card {
+      background: var(--item-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.7rem 0.85rem;
+    }
+
+    .summary-label {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-bottom: 0.2rem;
+    }
+
+    .summary-value {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--accent-light);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cal-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .cal-month-title {
+      font-size: 1rem;
+      font-weight: 700;
+      text-transform: capitalize;
+    }
+
+    .cal-nav-btns {
+      display: flex;
+      gap: 0.35rem;
+    }
+
+    .cal-nav-btn {
+      padding: 0.3rem 0.65rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--item-bg);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+
+    .cal-nav-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 0.35rem;
+    }
+
+    .cal-weekday {
+      text-align: center;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--muted);
+      padding-bottom: 0.25rem;
+    }
+
+    .cal-cell {
+      min-height: 68px;
+      padding: 0.4rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--item-bg);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      cursor: pointer;
+      text-align: left;
+      color: var(--text);
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .cal-cell:hover {
+      background: var(--surface-hover);
+      border-color: var(--accent-light);
+    }
+
+    .cal-cell.empty {
+      background: transparent;
+      border-color: transparent;
+      cursor: default;
+    }
+
+    .cal-cell.today {
+      border: 2px solid var(--accent);
+    }
+
+    .cal-day-num {
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .cal-metrics {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+      font-size: 0.68rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cal-pct {
+      color: var(--muted);
+    }
+
+    .cal-fixed-pct {
+      color: #fbbf24;
+      font-weight: 600;
+    }
+
+    .cal-pts {
+      color: var(--accent-light);
+      font-weight: 700;
+    }
+
+    .cal-mini-bar {
+      width: 100%;
+      height: 3px;
+      border-radius: 999px;
+      background: var(--bg);
+      overflow: hidden;
+    }
+
+    .cal-mini-fill {
+      height: 100%;
+      background: var(--accent);
+    }
+
+    .cal-mini-fill.fixed {
+      background: #fbbf24;
+    }
+
+    .cloud-btn {
+      padding: 0.42rem 0.75rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      transition: all 0.15s;
+    }
+
+    .cloud-btn:hover {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    .cloud-btn.connected {
+      border-color: #22c55e;
+      color: #86efac;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      z-index: 1000;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.45);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .modal-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .modal-desc {
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .field-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .field-input {
+      width: 100%;
+      padding: 0.55rem 0.75rem;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--item-bg);
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .field-input:focus {
+      border-color: var(--accent);
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .btn-secondary {
+      padding: 0.55rem 0.9rem;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--item-bg);
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent);
+    }
+
+    .sync-status-line {
+      font-size: 0.8rem;
+      color: var(--accent-light);
+      min-height: 1.1rem;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    @media (min-width: 768px) {
+      .app {
+        max-width: 740px;
+        padding: 1.75rem;
+      }
+
+      .cal-summary {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: max(0.75rem, env(safe-area-inset-top)) 0.65rem max(1rem, env(safe-area-inset-bottom));
+      }
+
+      .app {
+        padding: 1rem;
+        border-radius: 14px;
+      }
+
+      .tab-btn,
+      .cloud-btn,
+      .add-btn,
+      .fixed-add-btn {
+        min-height: 40px;
+      }
+
+      .add-input,
+      .fixed-input,
+      .field-input {
+        font-size: 16px;
+        min-height: 42px;
+      }
+
+      .date-picker {
+        margin-left: 0;
+        min-height: 40px;
+      }
+
+      .todo-item {
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        padding: 0.6rem 0.65rem;
+      }
+
+      .cal-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .cal-cell {
+        min-height: 58px;
+        padding: 0.3rem;
+      }
+
+      .motivation-text {
+        font-size: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <nav class="day-tabs" aria-label="Navegación">
+      <button id="tab-today" type="button" class="tab-btn active">Hoy</button>
+      <button id="tab-tomorrow" type="button" class="tab-btn">Mañana</button>
+      <button id="tab-calendar" type="button" class="tab-btn">Calendario</button>
+      <button id="cloud-btn" type="button" class="cloud-btn" title="Sincronización en la nube">☁️ <span id="cloud-label">Local</span></button>
+      <input id="date-picker" type="date" class="date-picker" aria-label="Elegir fecha" />
+    </nav>
+
+    <section id="tasks-view">
+      <header class="header-row">
+        <div class="header-info">
+          <h1 id="page-title">Tareas del día</h1>
+          <div class="meta-row">
+            <span id="stats">0 / 0 completadas</span>
+            <span id="day-points" class="pill-badge points">★ 0 pts</span>
+            <span id="day-time" class="pill-badge">⏱ 00:00</span>
+          </div>
+        </div>
+        <div class="ring-wrap" aria-label="Progreso circular">
+          <svg id="progress-ring" class="progress-ring" viewBox="0 0 88 88" width="86" height="86"></svg>
+          <span id="progress-pct" class="ring-pct">0%</span>
+        </div>
+      </header>
+
+      <section class="fixed-panel" aria-label="Tareas fijas diarias">
+        <div class="fixed-header">
+          <div class="fixed-header-left">
+            <span class="fixed-title">Tareas fijas diarias</span>
+            <div class="fixed-stats">
+              <span id="fixed-count">0 / 0</span>
+              <span id="fixed-pct" class="fixed-pct">0%</span>
+            </div>
+          </div>
+          <div class="ring-wrap fixed-ring-wrap" aria-label="Progreso circular tareas fijas">
+            <svg id="fixed-ring" class="progress-ring" viewBox="0 0 88 88" width="64" height="64"></svg>
+            <span id="fixed-ring-pct" class="ring-pct fixed">0%</span>
+          </div>
+        </div>
+        <div class="fixed-bar-track">
+          <div id="fixed-bar" class="fixed-bar-fill"></div>
+        </div>
+        <form id="fixed-form" class="fixed-form">
+          <input
+            id="new-fixed-task"
+            class="fixed-input"
+            type="text"
+            placeholder="Añadir tarea fija diaria..."
+            autocomplete="off"
+          />
+          <button type="submit" class="fixed-add-btn">+ Fija</button>
+        </form>
+        <ul id="fixed-list" class="fixed-list"></ul>
+      </section>
+
+      <div class="section-divider">Tareas del día</div>
+
+      <form id="add-form" class="add-form">
+        <input
+          id="new-task"
+          class="add-input"
+          type="text"
+          placeholder="Añadir nueva tarea..."
+          autocomplete="off"
+          autofocus
+        />
+        <button type="submit" class="add-btn">+ Añadir</button>
+      </form>
+
+      <div id="carryover-box" class="carryover-banner" hidden>
+        <span id="carryover-text"></span>
+        <button id="carryover-btn" type="button" class="carryover-btn">Traer pendientes</button>
+      </div>
+
+      <div class="toolbar">
+        <label class="toggle-hide">
+          <input id="hide-done" type="checkbox" />
+          Ocultar completadas
+        </label>
+        <button id="clear-done" type="button" class="clear-btn">Limpiar completadas</button>
+      </div>
+
+      <ul id="todo-list" class="todo-list"></ul>
+
+      <footer id="motivation-box" class="motivation-box">
+        <div id="motivation-text" class="motivation-text"></div>
+        <div id="motivation-author" class="motivation-author"></div>
+        <div class="bible-box">
+          <div id="bible-text" class="bible-text"></div>
+          <div id="bible-ref" class="bible-ref"></div>
+        </div>
+        <div class="points-footer">
+          <span id="weekly-avg">Promedio semanal: 0.0 pts</span>
+        </div>
+      </footer>
+    </section>
+
+    <section id="calendar-view" class="cal-section" hidden>
+      <div class="cal-summary">
+        <div class="summary-card">
+          <div class="summary-label">Puntos esta semana</div>
+          <div id="cal-week-pts" class="summary-value">0 pts</div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-label">Promedio semanal</div>
+          <div id="cal-week-avg" class="summary-value">0.0 pts</div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-label">Tareas hoy</div>
+          <div id="cal-today-pct" class="summary-value">0%</div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-label">Fijas hoy</div>
+          <div id="cal-today-fixed" class="summary-value" style="color: #fbbf24;">0%</div>
+        </div>
+        <div class="summary-card" style="grid-column: 1 / -1;">
+          <div class="summary-label">Constancia fijas (sem.)</div>
+          <div id="cal-week-fixed" class="summary-value" style="color: #fbbf24;">0%</div>
+        </div>
+      </div>
+
+      <div class="cal-nav">
+        <h2 id="cal-month-title" class="cal-month-title"></h2>
+        <div class="cal-nav-btns">
+          <button id="cal-prev" type="button" class="cal-nav-btn">◀</button>
+          <button id="cal-today-jump" type="button" class="cal-nav-btn">Hoy</button>
+          <button id="cal-next" type="button" class="cal-nav-btn">▶</button>
+        </div>
+      </div>
+
+      <div id="cal-grid" class="cal-grid"></div>
+    </section>
+  </main>
+
+  <div id="sync-modal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="sync-modal-title">
+      <div class="modal-header">
+        <h2 id="sync-modal-title" class="modal-title">Sincronización en la nube (Supabase)</h2>
+        <button id="sync-close" type="button" class="icon-btn" title="Cerrar">✕</button>
+      </div>
+      <p class="modal-desc">
+        Conecta tu proyecto Supabase para compartir tus tareas, hábitos fijos, cronómetros y calendario entre PC, móviles y tablet.
+      </p>
+      <div class="field-group">
+        <label class="field-label" for="sb-url">URL del proyecto Supabase</label>
+        <input id="sb-url" class="field-input" type="url" placeholder="https://tu-proyecto.supabase.co" autocomplete="off" />
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="sb-key">Anon Key (pública)</label>
+        <input id="sb-key" class="field-input" type="password" placeholder="eyJhbGciOi..." autocomplete="off" />
+      </div>
+      <div class="field-group">
+        <label class="field-label" for="sb-sync-id">ID de espacio compartido</label>
+        <input id="sb-sync-id" class="field-input" type="text" placeholder="mi-lista-personal" autocomplete="off" />
+      </div>
+      <div id="sync-status-line" class="sync-status-line"></div>
+      <div class="modal-actions">
+        <button id="sb-save-connect" type="button" class="add-btn">Guardar y sincronizar</button>
+        <button id="sb-pull" type="button" class="btn-secondary">Descargar de nube</button>
+        <button id="sb-disconnect" type="button" class="btn-secondary">Desconectar</button>
+      </div>
+      <div class="modal-actions" style="border-top: 1px solid var(--border); padding-top: 0.75rem;">
+        <button id="export-json" type="button" class="btn-secondary">Exportar respaldo JSON</button>
+        <label class="btn-secondary" style="display:inline-flex;align-items:center;">
+          Importar JSON
+          <input id="import-json" type="file" accept="application/json" hidden />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DATA_KEY = "todo_diario_por_fecha_v1";
+    const FIXED_TEMPLATES_KEY = "todo_diario_fijas_templates_v1";
+    const FIXED_DONE_KEY = "todo_diario_fijas_done_v1";
+    const HIDE_KEY = "todo_diario_hide_done_v1";
+    const SEEDED_KEY = "todo_diario_seeded_v1";
+
+    const INITIAL_TASKS = [
+      { id: 1, text: "Preparar el almuerzo", done: false, elapsedMs: 0, runningSince: null },
+      { id: 2, text: "Presupuesto de rotoscopio de Suavitel", done: false, elapsedMs: 0, runningSince: null },
+      { id: 3, text: "Organizar el estudio", done: false, elapsedMs: 0, runningSince: null },
+      { id: 4, text: "Sacar los pájaros", done: false, elapsedMs: 0, runningSince: null },
+      { id: 5, text: "Arreglar la cocina", done: false, elapsedMs: 0, runningSince: null },
+      { id: 6, text: "Conectar el sistema MiSTer FPGA a la red de la casa", done: false, elapsedMs: 0, runningSince: null }
+    ];
+
+    function localDateKey(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      return dateObjToKey(d);
+    }
+
+    function dateObjToKey(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function keyToDateObj(dateKey) {
+      const [y, m, d] = dateKey.split("-").map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function formatSpanishDate(dateKey) {
+      const formatted = new Intl.DateTimeFormat("es-ES", {
+        weekday: "long",
+        day: "numeric",
+        month: "long"
+      }).format(keyToDateObj(dateKey));
+      return formatted.charAt(0).toUpperCase() + formatted.slice(1);
+    }
+
+    function formatDuration(ms) {
+      const totalSec = Math.max(0, Math.floor(ms / 1000));
+      const hrs = Math.floor(totalSec / 3600);
+      const mins = Math.floor((totalSec % 3600) / 60);
+      const secs = totalSec % 60;
+      const pad = n => String(n).padStart(2, "0");
+      return hrs > 0 ? `${hrs}:${pad(mins)}:${pad(secs)}` : `${pad(mins)}:${pad(secs)}`;
+    }
+
+    function getTaskElapsedMs(task) {
+      const base = typeof task.elapsedMs === "number" ? task.elapsedMs : 0;
+      const running = typeof task.runningSince === "number" ? Math.max(0, Date.now() - task.runningSince) : 0;
+      return base + running;
+    }
+
+    function pauseTaskTimer(task) {
+      if (typeof task.runningSince === "number") {
+        task.elapsedMs = (typeof task.elapsedMs === "number" ? task.elapsedMs : 0) + Math.max(0, Date.now() - task.runningSince);
+        task.runningSince = null;
+      }
+    }
+
+    function pauseAllRunningExcept(exceptTask = null) {
+      Object.values(store).forEach(list => {
+        if (!Array.isArray(list)) return;
+        list.forEach(t => {
+          if (t !== exceptTask && typeof t.runningSince === "number") {
+            pauseTaskTimer(t);
+          }
+        });
+      });
+    }
+
+    function calcDayStats(tasks) {
+      const total = tasks.length;
+      const done = tasks.filter(t => t.done).length;
+      const pct = total === 0 ? 0 : Math.round((done / total) * 100);
+      let points = 0;
+      if (total > 0) {
+        if (pct === 100) points = 10;
+        else if (pct >= 75) points = 5;
+        else if (pct >= 50) points = 3;
+        else if (pct >= 25) points = 1;
+      }
+      return { total, done, pct, points };
+    }
+
+    function getWeekStats() {
+      const now = keyToDateObj(todayKey);
+      const jsDay = now.getDay();
+      const diffToMonday = jsDay === 0 ? -6 : 1 - jsDay;
+      const monday = new Date(now);
+      monday.setDate(now.getDate() + diffToMonday);
+
+      let totalPoints = 0;
+      let activeDays = 0;
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(monday);
+        d.setDate(monday.getDate() + i);
+        const key = dateObjToKey(d);
+        const list = Array.isArray(store[key]) ? store[key] : [];
+        if (list.length > 0) {
+          totalPoints += calcDayStats(list).points;
+          activeDays++;
+        }
+      }
+      const avg = activeDays === 0 ? 0 : totalPoints / activeDays;
+      return { totalPoints, avg, activeDays };
+    }
+
+    const QUOTE_TIERS = {
+      empty: [
+        { quote: "La forma de empezar es dejar de hablar y empezar a hacer.", author: "Walt Disney" },
+        { quote: "El secreto para salir adelante es comenzar.", author: "Mark Twain" },
+        { quote: "Un sueño es solo un deseo hasta que te propones convertirlo en una meta.", author: "Mary Kay Ash" },
+        { quote: "No esperes. El momento nunca será el ideal.", author: "Napoleon Hill" },
+        { quote: "El punto de partida de todo logro es el deseo.", author: "Napoleon Hill" },
+        { quote: "Tu tiempo es limitado, así que no lo malgastes viviendo la vida de alguien más.", author: "Steve Jobs" },
+        { quote: "Analiza los pros y los contras, toma una decisión y actúa. La inacción es la peor de las decisiones.", author: "Winston Churchill" },
+        { quote: "El secreto del éxito es estar preparado para tu oportunidad cuando llegue.", author: "Benjamin Disraeli" }
+      ],
+      start: [
+        { quote: "No tienes que ver toda la escalera, solo dar el primer paso.", author: "Martin Luther King Jr." },
+        { quote: "Un viaje de mil millas comienza con un solo paso.", author: "Lao Tse" },
+        { quote: "Comienza haciendo lo que es necesario, después lo que es posible y de repente estarás haciendo lo imposible.", author: "San Francisco de Asís" },
+        { quote: "Haz lo que puedas, con lo que tengas, donde estés.", author: "Theodore Roosevelt" },
+        { quote: "Todos nuestros sueños pueden hacerse realidad si tenemos el coraje de perseguirlos.", author: "Walt Disney" },
+        { quote: "La confianza en sí mismo es el primer secreto del éxito.", author: "Ralph Waldo Emerson" },
+        { quote: "Lo que haces hoy puede mejorar todos tus mañanas.", author: "Ralph Marston" },
+        { quote: "Muévete como el viento y actúa con decisión.", author: "Miyamoto Musashi" }
+      ],
+      early: [
+        { quote: "La motivación es lo que te pone en marcha, el hábito es lo que hace que sigas.", author: "Jim Rohn" },
+        { quote: "La acción es la clave fundacional de todo éxito.", author: "Pablo Picasso" },
+        { quote: "Cada acción que realizas es un voto a favor de la persona en la que te quieres convertir.", author: "James Clear" },
+        { quote: "No basta saber, se debe también aplicar. No es suficiente querer, se debe también hacer.", author: "Johann Wolfgang von Goethe" },
+        { quote: "No importa lo lento que vayas, siempre y cuando no te detengas.", author: "Confucio" },
+        { quote: "El gran objetivo del aprendizaje no es el conocimiento, sino la acción.", author: "Herbert Spencer" },
+        { quote: "Las pequeñas acciones de cada día hacen o deshacen el carácter.", author: "Oscar Wilde" },
+        { quote: "El aprendizaje no es un deporte de espectadores.", author: "D. Blocher" }
+      ],
+      quarter: [
+        { quote: "La gente corriente piensa simplemente en gastar el tiempo; la gente grande piensa en usarlo.", author: "Arthur Schopenhauer" },
+        { quote: "Concéntrate en ser productivo en lugar de estar ocupado.", author: "Tim Ferriss" },
+        { quote: "No basta con estar ocupado; la pregunta es: ¿en qué estamos ocupados?", author: "Henry David Thoreau" },
+        { quote: "La inspiración existe, pero tiene que encontrarte trabajando.", author: "Pablo Picasso" },
+        { quote: "La disciplina es la parte más importante del éxito.", author: "Truman Capote" },
+        { quote: "La mayor pérdida de tiempo es hacer bien algo que no necesitamos hacer en absoluto.", author: "Gretchen Rubin" },
+        { quote: "El trabajo duro vence al talento cuando el talento no trabaja duro.", author: "Tim Notke" },
+        { quote: "Dime y lo olvido, enséñame y lo recuerdo, involúcrame y lo aprendo.", author: "Benjamin Franklin" }
+      ],
+      half: [
+        { quote: "El único lugar donde el éxito viene antes que el trabajo es en el diccionario.", author: "Albert Einstein" },
+        { quote: "Edita tu vida con frecuencia y sin piedad. Al fin y al cabo, es tu obra maestra.", author: "Nathan W. Morris" },
+        { quote: "El genio se compone de 1 % de inspiración y 99 % de transpiración.", author: "Thomas Edison" },
+        { quote: "La energía y la persistencia conquistan todas las cosas.", author: "Benjamin Franklin" },
+        { quote: "Las grandes obras no se realizan con la fuerza, sino con la perseverancia.", author: "Samuel Johnson" },
+        { quote: "El modo de dar una vez en el clavo es dar cien veces en la herradura.", author: "Miguel de Unamuno" },
+        { quote: "No juzgues cada día por lo que cosechas, sino por las semillas que plantas.", author: "Robert Louis Stevenson" },
+        { quote: "El éxito es la suma de pequeños esfuerzos repetidos día tras día.", author: "Robert Collier" }
+      ],
+      late: [
+        { quote: "El enfoque es decir que no a cien cosas buenas para centrarte en la única que importa.", author: "Steve Jobs" },
+        { quote: "Las personas con éxito siguen avanzando: cometen errores, pero no renuncian.", author: "Conrad Hilton" },
+        { quote: "El coraje es ir de fracaso en fracaso sin pérdida de entusiasmo.", author: "Winston S. Churchill" },
+        { quote: "La perseverancia es muy importante. No debes rendirte a menos que te veas obligado a hacerlo.", author: "Elon Musk" },
+        { quote: "Todo lo que siempre has querido está al otro lado del miedo.", author: "George Addair" },
+        { quote: "Para poder triunfar, tu deseo de tener éxito debe ser mayor que tu miedo a fracasar.", author: "Bill Cosby" },
+        { quote: "No es la carga lo que te abate, sino la forma en que la llevas.", author: "Lou Holtz" },
+        { quote: "Los líderes no nacen, se hacen a través del trabajo duro.", author: "Vince Lombardi" }
+      ],
+      lastOne: [
+        { quote: "¡Solo falta una! Tus sueños tomarán tiempo, dedicación y esfuerzo, pero al final valdrá la pena.", author: "R.A. Prakash" },
+        { quote: "La sabiduría consiste en saber cuál es el siguiente paso; la virtud, en llevarlo a cabo.", author: "David Starr Jordan" },
+        { quote: "Si te caes siete veces, levántate ocho.", author: "Proverbio chino" },
+        { quote: "El éxito no es definitivo, el fracaso no es fatal: lo que cuenta es el valor para continuar.", author: "Winston S. Churchill" },
+        { quote: "No sigas a donde el camino te lleve; ve donde no hay camino y deja un rastro.", author: "Ralph Waldo Emerson" },
+        { quote: "La mente es como un paracaídas: solo funciona si se abre.", author: "Albert Einstein" },
+        { quote: "No aprendes a caminar siguiendo reglas. Aprendes haciendo y cayéndote.", author: "Richard Branson" },
+        { quote: "La innovación es lo que distingue a un líder de los demás.", author: "Steve Jobs" }
+      ],
+      complete: [
+        { quote: "Si pasas demasiado tiempo pensando en una cosa, nunca la harás. ¡Hoy lo lograste!", author: "Bruce Lee" },
+        { quote: "Esfuérzate por no ser un éxito, sino más bien por ser de valor.", author: "Albert Einstein" },
+        { quote: "Nuestra mayor gloria no está en no haber caído nunca, sino en levantarnos cada vez que caemos.", author: "Oliver Goldsmith" },
+        { quote: "El éxito llega para todos aquellos que están ocupados buscándolo.", author: "Henry David Thoreau" },
+        { quote: "El fracaso es simplemente la oportunidad de comenzar de nuevo, esta vez de forma más inteligente.", author: "Henry Ford" },
+        { quote: "Cualquiera que sigue aprendiendo permanece joven.", author: "Henry Ford" },
+        { quote: "Quien se transforma a sí mismo, transforma el mundo.", author: "Dalai Lama" },
+        { quote: "Si tus acciones inspiran a otros a soñar más, aprender más y hacer más, eres un líder.", author: "John Quincy Adams" }
+      ]
+    };
+
+    const BIBLE_VERSES = [
+      { verse: "Mas buscad primeramente el reino de Dios y su justicia, y todas estas cosas os serán añadidas.", ref: "Mateo 6:33" },
+      { verse: "Amarás al Señor tu Dios con todo tu corazón, y con toda tu alma, y con toda tu mente. Este es el primero y grande mandamiento.", ref: "Mateo 22:37-38" },
+      { verse: "Yo soy la vid, vosotros los pámpanos; el que permanece en mí, y yo en él, éste lleva mucho fruto; porque separados de mí nada podéis hacer.", ref: "Juan 15:5" },
+      { verse: "En esto es glorificado mi Padre, en que llevéis mucho fruto, y seáis así mis discípulos.", ref: "Juan 15:8" },
+      { verse: "Si alguno quiere venir en pos de mí, niéguese a sí mismo, tome su cruz cada día, y sígame.", ref: "Lucas 9:23" },
+      { verse: "Y el que no lleva su cruz y viene en pos de mí, no puede ser mi discípulo.", ref: "Lucas 14:27" },
+      { verse: "Por tanto, id, y haced discípulos a todas las naciones, bautizándolos en el nombre del Padre, y del Hijo, y del Espíritu Santo.", ref: "Mateo 28:19" },
+      { verse: "Y todo lo que hagáis, hacedlo de corazón, como para el Señor y no para los hombres; sabiendo que del Señor recibiréis la recompensa de la herencia.", ref: "Colosenses 3:23-24" },
+      { verse: "Encomienda a Jehová tus obras, y tus pensamientos serán afirmados.", ref: "Proverbios 16:3" },
+      { verse: "Honra a Jehová con tus bienes, y con las primicias de todos tus frutos.", ref: "Proverbios 3:9" },
+      { verse: "Procura con diligencia presentarte a Dios aprobado, como obrero que no tiene de qué avergonzarse, que usa bien la palabra de verdad.", ref: "2 Timoteo 2:15" },
+      { verse: "Todo lo que te viniere a la mano para hacer, hazlo según tus fuerzas.", ref: "Eclesiastés 9:10" },
+      { verse: "La mano de los diligentes señoreará; mas la negligencia será tributaria.", ref: "Proverbios 12:24" },
+      { verse: "Así que, hermanos míos amados, estad firmes y constantes, creciendo en la obra del Señor siempre, sabiendo que vuestro trabajo en el Señor no es en vano.", ref: "1 Corintios 15:58" },
+      { verse: "La mano negligente empobrece; mas la mano de los diligentes enriquece.", ref: "Proverbios 10:4" },
+      { verse: "Mira que te mando que te esfuerces y seas valiente; no temas ni desmayes, porque Jehová tu Dios estará contigo en dondequiera que vayas.", ref: "Josué 1:9" },
+      { verse: "Escoged hoy a quién sirváis... pero yo y mi casa serviremos a Jehová.", ref: "Josué 24:15" },
+      { verse: "Jehová es mi luz y mi salvación; ¿de quién temeré? Jehová es la fortaleza de mi vida; ¿de quién he de atemorizarme?", ref: "Salmos 27:1" },
+      { verse: "Dios es nuestro amparo y fortaleza, nuestro pronto auxilio en las tribulaciones.", ref: "Salmos 46:1" },
+      { verse: "Confía en Jehová, y haz el bien... Deléitate asimismo en Jehová, y él te concederá las peticiones de tu corazón.", ref: "Salmos 37:3-4" },
+      { verse: "Todo lo puedo en Cristo que me fortalece.", ref: "Filipenses 4:13" },
+      { verse: "En el mundo tendréis aflicción; pero confiad, yo he vencido al mundo.", ref: "Juan 16:33" },
+      { verse: "Por nada estéis afanosos, sino sean conocidas vuestras peticiones delante de Dios en toda oración y ruego, con acción de gracias.", ref: "Filipenses 4:6" },
+      { verse: "Si, pues, coméis o bebéis, o hacéis otra cosa, hacedlo todo para la gloria de Dios.", ref: "1 Corintios 10:31" }
+    ];
+
+    function pickBySeed(list, doneCount = 0) {
+      const daySeed = Math.floor(keyToDateObj(activeDateKey).getTime() / 86400000);
+      return list[Math.abs(daySeed + doneCount) % list.length];
+    }
+
+    function getMotivationalMessage(total, done, pct, points) {
+      const bible = pickBySeed(BIBLE_VERSES, done);
+      let q;
+      let celebrate = false;
+      let prefix = "";
+      let extraAuthor = "";
+
+      if (total === 0) {
+        q = pickBySeed(QUOTE_TIERS.empty, done);
+      } else if (done === total) {
+        q = pickBySeed(QUOTE_TIERS.complete, done);
+        celebrate = true;
+        prefix = "🏆 ";
+        extraAuthor = ` · +${points} puntos hoy`;
+      } else if (total - done === 1 && total > 1) {
+        q = pickBySeed(QUOTE_TIERS.lastOne, done);
+      } else if (done === 0) {
+        q = pickBySeed(QUOTE_TIERS.start, done);
+      } else if (pct >= 75) {
+        q = pickBySeed(QUOTE_TIERS.late, done);
+      } else if (pct >= 50) {
+        q = pickBySeed(QUOTE_TIERS.half, done);
+      } else if (pct >= 25) {
+        q = pickBySeed(QUOTE_TIERS.quarter, done);
+      } else {
+        q = pickBySeed(QUOTE_TIERS.early, done);
+      }
+
+      return {
+        text: `${prefix}“${q.quote}”`,
+        author: `— ${q.author}${extraAuthor}`,
+        bibleText: `“${bible.verse}”`,
+        bibleRef: bible.ref,
+        celebrate
+      };
+    }
+
+    function loadStore() {
+      try {
+        const raw = localStorage.getItem(DATA_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") return parsed;
+        }
+      } catch (_) {}
+      return {};
+    }
+
+    function saveStore() {
+      localStorage.setItem(DATA_KEY, JSON.stringify(store));
+      scheduleCloudPush();
+    }
+
+    function loadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") return parsed;
+        }
+      } catch (_) {}
+      return fallback;
+    }
+
+    let fixedTemplates = loadJson(FIXED_TEMPLATES_KEY, []);
+    if (!Array.isArray(fixedTemplates)) fixedTemplates = [];
+
+    let fixedDoneMap = loadJson(FIXED_DONE_KEY, {});
+    if (Array.isArray(fixedDoneMap)) fixedDoneMap = {};
+
+    function saveFixedTemplates() {
+      localStorage.setItem(FIXED_TEMPLATES_KEY, JSON.stringify(fixedTemplates));
+      scheduleCloudPush();
+    }
+
+    function saveFixedDone() {
+      localStorage.setItem(FIXED_DONE_KEY, JSON.stringify(fixedDoneMap));
+      scheduleCloudPush();
+    }
+
+    function getFixedDoneSet(dateKey = activeDateKey) {
+      const validIds = new Set(fixedTemplates.map(t => t.id));
+      const raw = Array.isArray(fixedDoneMap[dateKey]) ? fixedDoneMap[dateKey] : [];
+      return new Set(raw.filter(id => validIds.has(id)));
+    }
+
+    function calcFixedStats(dateKey = activeDateKey) {
+      const total = fixedTemplates.length;
+      if (total === 0) return { total: 0, done: 0, pct: 0 };
+      const done = getFixedDoneSet(dateKey).size;
+      const pct = Math.round((done / total) * 100);
+      return { total, done, pct };
+    }
+
+    function getWeekFixedConsistency() {
+      if (fixedTemplates.length === 0) return 0;
+      const now = keyToDateObj(todayKey);
+      const jsDay = now.getDay();
+      const diffToMonday = jsDay === 0 ? -6 : 1 - jsDay;
+      const monday = new Date(now);
+      monday.setDate(now.getDate() + diffToMonday);
+
+      let pctSum = 0;
+      let dayCount = 0;
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(monday);
+        d.setDate(monday.getDate() + i);
+        const key = dateObjToKey(d);
+        if (key <= todayKey) {
+          pctSum += calcFixedStats(key).pct;
+          dayCount++;
+        }
+      }
+      return dayCount === 0 ? 0 : Math.round(pctSum / dayCount);
+    }
+
+    const store = loadStore();
+    const todayKey = localDateKey(0);
+    const tomorrowKey = localDateKey(1);
+    const yesterdayKey = localDateKey(-1);
+
+    if (!localStorage.getItem(SEEDED_KEY)) {
+      if (!store[todayKey] || store[todayKey].length === 0) {
+        store[todayKey] = INITIAL_TASKS.map(t => ({ ...t }));
+        saveStore();
+      }
+      localStorage.setItem(SEEDED_KEY, "true");
+    }
+
+    let activeDateKey = todayKey;
+    let currentView = "tasks";
+    let calCursor = keyToDateObj(todayKey);
+    calCursor.setDate(1);
+    let hideDone = localStorage.getItem(HIDE_KEY) === "true";
+
+    const tabToday = document.getElementById("tab-today");
+    const tabTomorrow = document.getElementById("tab-tomorrow");
+    const tabCalendar = document.getElementById("tab-calendar");
+    const datePicker = document.getElementById("date-picker");
+    const tasksView = document.getElementById("tasks-view");
+    const calendarView = document.getElementById("calendar-view");
+    const titleEl = document.getElementById("page-title");
+    const statsEl = document.getElementById("stats");
+    const dayPointsEl = document.getElementById("day-points");
+    const dayTimeEl = document.getElementById("day-time");
+    const pctEl = document.getElementById("progress-pct");
+    const ringEl = document.getElementById("progress-ring");
+    const formEl = document.getElementById("add-form");
+    const inputEl = document.getElementById("new-task");
+    const hideEl = document.getElementById("hide-done");
+    const clearBtn = document.getElementById("clear-done");
+    const listEl = document.getElementById("todo-list");
+    const carryoverBox = document.getElementById("carryover-box");
+    const carryoverText = document.getElementById("carryover-text");
+    const carryoverBtn = document.getElementById("carryover-btn");
+    const motivationBox = document.getElementById("motivation-box");
+    const motivationText = document.getElementById("motivation-text");
+    const motivationAuthor = document.getElementById("motivation-author");
+    const bibleTextEl = document.getElementById("bible-text");
+    const bibleRefEl = document.getElementById("bible-ref");
+    const weeklyAvgEl = document.getElementById("weekly-avg");
+
+    const calWeekPts = document.getElementById("cal-week-pts");
+    const calWeekAvg = document.getElementById("cal-week-avg");
+    const calTodayPct = document.getElementById("cal-today-pct");
+    const calTodayFixed = document.getElementById("cal-today-fixed");
+    const calWeekFixed = document.getElementById("cal-week-fixed");
+    const calMonthTitle = document.getElementById("cal-month-title");
+    const calGrid = document.getElementById("cal-grid");
+    const calPrev = document.getElementById("cal-prev");
+    const calNext = document.getElementById("cal-next");
+    const calTodayJump = document.getElementById("cal-today-jump");
+
+    const fixedForm = document.getElementById("fixed-form");
+    const fixedInput = document.getElementById("new-fixed-task");
+    const fixedListEl = document.getElementById("fixed-list");
+    const fixedCountEl = document.getElementById("fixed-count");
+    const fixedPctEl = document.getElementById("fixed-pct");
+    const fixedBarEl = document.getElementById("fixed-bar");
+    const fixedRingEl = document.getElementById("fixed-ring");
+    const fixedRingPctEl = document.getElementById("fixed-ring-pct");
+
+    hideEl.checked = hideDone;
+
+    function getTasks(dateKey = activeDateKey) {
+      if (!Array.isArray(store[dateKey])) {
+        store[dateKey] = [];
+      }
+      return store[dateKey];
+    }
+
+    function updateTabs() {
+      tabToday.classList.toggle("active", currentView === "tasks" && activeDateKey === todayKey);
+      tabTomorrow.classList.toggle("active", currentView === "tasks" && activeDateKey === tomorrowKey);
+      tabCalendar.classList.toggle("active", currentView === "calendar");
+      datePicker.value = activeDateKey;
+      tasksView.hidden = currentView !== "tasks";
+      calendarView.hidden = currentView !== "calendar";
+    }
+
+    function updateHeader() {
+      const prettyDate = formatSpanishDate(activeDateKey);
+      let prefix = "Tareas";
+      if (activeDateKey === todayKey) prefix = "Tareas de hoy";
+      else if (activeDateKey === tomorrowKey) prefix = "Tareas de mañana";
+
+      const fullTitle = currentView === "calendar"
+        ? "Calendario y puntaje"
+        : `${prefix} — ${prettyDate}`;
+      titleEl.textContent = `${prefix} — ${prettyDate}`;
+      document.title = fullTitle;
+    }
+
+    function renderSegmentedRing(targetEl, total, doneCount, accentColor = "#f97316", trackColor = "#333333") {
+      const svgNS = "http://www.w3.org/2000/svg";
+      targetEl.innerHTML = "";
+      const cx = 44;
+      const cy = 44;
+      const r = 35;
+      const strokeWidth = 9;
+
+      if (total === 0) {
+        const track = document.createElementNS(svgNS, "circle");
+        track.setAttribute("cx", cx);
+        track.setAttribute("cy", cy);
+        track.setAttribute("r", r);
+        track.setAttribute("fill", "none");
+        track.setAttribute("stroke", trackColor);
+        track.setAttribute("stroke-width", strokeWidth);
+        targetEl.appendChild(track);
+        return;
+      }
+
+      if (total === 1) {
+        const circle = document.createElementNS(svgNS, "circle");
+        circle.setAttribute("cx", cx);
+        circle.setAttribute("cy", cy);
+        circle.setAttribute("r", r);
+        circle.setAttribute("fill", "none");
+        circle.setAttribute("stroke", doneCount === 1 ? accentColor : trackColor);
+        circle.setAttribute("stroke-width", strokeWidth);
+        targetEl.appendChild(circle);
+        return;
+      }
+
+      const slotDeg = 360 / total;
+      const gapDeg = Math.min(6, slotDeg * 0.28);
+
+      for (let i = 0; i < total; i++) {
+        const startDeg = -90 + i * slotDeg + gapDeg / 2;
+        const endDeg = -90 + (i + 1) * slotDeg - gapDeg / 2;
+        const startRad = (startDeg * Math.PI) / 180;
+        const endRad = (endDeg * Math.PI) / 180;
+        const x1 = cx + r * Math.cos(startRad);
+        const y1 = cy + r * Math.sin(startRad);
+        const x2 = cx + r * Math.cos(endRad);
+        const y2 = cy + r * Math.sin(endRad);
+        const largeArc = endDeg - startDeg > 180 ? 1 : 0;
+
+        const path = document.createElementNS(svgNS, "path");
+        path.setAttribute(
+          "d",
+          `M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`
+        );
+        path.setAttribute("fill", "none");
+        path.setAttribute("stroke", i < doneCount ? accentColor : trackColor);
+        path.setAttribute("stroke-width", strokeWidth);
+        path.setAttribute("stroke-linecap", "butt");
+        targetEl.appendChild(path);
+      }
+    }
+
+    function renderProgressRing(total, doneCount) {
+      renderSegmentedRing(ringEl, total, doneCount, "#f97316", "#333333");
+    }
+
+    function updateProgressAndMotivation(tasks) {
+      const { total, done, pct, points } = calcDayStats(tasks);
+      statsEl.textContent = `${done} / ${total} completadas`;
+      dayPointsEl.textContent = `★ ${points} ${points === 1 ? "pt" : "pts"}`;
+      pctEl.textContent = `${pct}%`;
+      pctEl.classList.toggle("complete", total > 0 && pct === 100);
+      renderProgressRing(total, done);
+      updateTotalTimeDisplay();
+
+      const msg = getMotivationalMessage(total, done, pct, points);
+      motivationText.textContent = msg.text;
+      motivationAuthor.textContent = msg.author;
+      bibleTextEl.textContent = msg.bibleText;
+      bibleRefEl.textContent = msg.bibleRef;
+      motivationBox.classList.toggle("celebrate", msg.celebrate);
+
+      const week = getWeekStats();
+      weeklyAvgEl.textContent = `Promedio semanal: ${week.avg.toFixed(1)} pts (${week.totalPoints} pts total)`;
+    }
+
+    function updateTotalTimeDisplay() {
+      const tasks = getTasks();
+      const totalMs = tasks.reduce((sum, t) => sum + getTaskElapsedMs(t), 0);
+      dayTimeEl.textContent = `⏱ ${formatDuration(totalMs)}`;
+    }
+
+    function updateCarryoverBanner() {
+      if (activeDateKey !== todayKey) {
+        carryoverBox.hidden = true;
+        return;
+      }
+      const prevTasks = Array.isArray(store[yesterdayKey]) ? store[yesterdayKey] : [];
+      const pendingPrev = prevTasks.filter(t => !t.done);
+      const todayTexts = new Set(getTasks(todayKey).map(t => t.text));
+      const importable = pendingPrev.filter(t => !todayTexts.has(t.text));
+
+      if (importable.length > 0) {
+        carryoverText.textContent = `Tienes ${importable.length} tarea(s) pendiente(s) de ayer.`;
+        carryoverBox.hidden = false;
+      } else {
+        carryoverBox.hidden = true;
+      }
+    }
+
+    function moveTask(index, delta) {
+      const tasks = getTasks();
+      const target = index + delta;
+      if (target < 0 || target >= tasks.length) return;
+      const [item] = tasks.splice(index, 1);
+      tasks.splice(target, 0, item);
+      saveStore();
+      render();
+    }
+
+    function moveFixedTask(index, delta) {
+      const target = index + delta;
+      if (target < 0 || target >= fixedTemplates.length) return;
+      const [item] = fixedTemplates.splice(index, 1);
+      fixedTemplates.splice(target, 0, item);
+      saveFixedTemplates();
+      render();
+    }
+
+    function toggleFixedTask(id) {
+      const doneSet = getFixedDoneSet(activeDateKey);
+      if (doneSet.has(id)) {
+        doneSet.delete(id);
+      } else {
+        doneSet.add(id);
+      }
+      if (doneSet.size > 0) {
+        fixedDoneMap[activeDateKey] = Array.from(doneSet);
+      } else {
+        delete fixedDoneMap[activeDateKey];
+      }
+      saveFixedDone();
+      render();
+    }
+
+    function deleteFixedTask(index) {
+      const [removed] = fixedTemplates.splice(index, 1);
+      if (removed) {
+        Object.keys(fixedDoneMap).forEach(key => {
+          if (Array.isArray(fixedDoneMap[key])) {
+            fixedDoneMap[key] = fixedDoneMap[key].filter(id => id !== removed.id);
+            if (fixedDoneMap[key].length === 0) delete fixedDoneMap[key];
+          }
+        });
+        saveFixedDone();
+      }
+      saveFixedTemplates();
+      render();
+    }
+
+    function renderFixedTasks() {
+      const { total, done, pct } = calcFixedStats(activeDateKey);
+      const doneSet = getFixedDoneSet(activeDateKey);
+      fixedCountEl.textContent = `${done} / ${total}`;
+      fixedPctEl.textContent = `${pct}%`;
+      fixedBarEl.style.width = `${pct}%`;
+      fixedRingPctEl.textContent = `${pct}%`;
+      renderSegmentedRing(fixedRingEl, total, done, "#fbbf24", "#4d4d4d");
+
+      fixedListEl.innerHTML = "";
+      if (fixedTemplates.length === 0) {
+        const empty = document.createElement("li");
+        empty.className = "fixed-empty";
+        empty.textContent = "Aún no hay tareas fijas diarias. Añade una arriba.";
+        fixedListEl.appendChild(empty);
+        return;
+      }
+
+      fixedTemplates.forEach((tpl, idx) => {
+        const isDone = doneSet.has(tpl.id);
+        const li = document.createElement("li");
+        li.className = "fixed-item" + (isDone ? " done" : "");
+
+        const check = document.createElement("input");
+        check.type = "checkbox";
+        check.className = "fixed-check";
+        check.checked = isDone;
+        check.setAttribute("aria-label", tpl.text);
+        check.addEventListener("change", () => toggleFixedTask(tpl.id));
+
+        const text = document.createElement("span");
+        text.className = "fixed-text";
+        text.textContent = tpl.text;
+        text.addEventListener("click", () => toggleFixedTask(tpl.id));
+
+        const actions = document.createElement("div");
+        actions.className = "actions";
+
+        const upBtn = document.createElement("button");
+        upBtn.type = "button";
+        upBtn.className = "icon-btn";
+        upBtn.title = "Subir";
+        upBtn.textContent = "↑";
+        upBtn.disabled = idx === 0;
+        upBtn.addEventListener("click", () => moveFixedTask(idx, -1));
+
+        const downBtn = document.createElement("button");
+        downBtn.type = "button";
+        downBtn.className = "icon-btn";
+        downBtn.title = "Bajar";
+        downBtn.textContent = "↓";
+        downBtn.disabled = idx === fixedTemplates.length - 1;
+        downBtn.addEventListener("click", () => moveFixedTask(idx, 1));
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "icon-btn del";
+        delBtn.title = "Eliminar tarea fija";
+        delBtn.textContent = "✕";
+        delBtn.addEventListener("click", () => deleteFixedTask(idx));
+
+        actions.append(upBtn, downBtn, delBtn);
+        li.append(check, text, actions);
+        fixedListEl.appendChild(li);
+      });
+    }
+
+    function renderTasks() {
+      renderFixedTasks();
+      const tasks = getTasks();
+      updateProgressAndMotivation(tasks);
+      updateCarryoverBanner();
+      listEl.innerHTML = "";
+
+      const visible = hideDone ? tasks.filter(t => !t.done) : tasks;
+
+      if (visible.length === 0) {
+        const empty = document.createElement("li");
+        empty.className = "empty-state";
+        if (tasks.length === 0) {
+          empty.textContent = activeDateKey === tomorrowKey
+            ? "Aún no hay tareas para mañana. Añade las que quieras dejar listas."
+            : "No hay tareas para este día. Añade una arriba.";
+        } else {
+          empty.textContent = "¡Todas las tareas de este día están completadas!";
+        }
+        listEl.appendChild(empty);
+        return;
+      }
+
+      visible.forEach((task) => {
+        const realIndex = tasks.indexOf(task);
+        const isRunning = typeof task.runningSince === "number";
+        const li = document.createElement("li");
+        li.className = "todo-item" + (task.done ? " done" : "") + (isRunning ? " running" : "");
+
+        const num = document.createElement("span");
+        num.className = "todo-num";
+        num.textContent = `${realIndex + 1}.`;
+
+        const check = document.createElement("input");
+        check.type = "checkbox";
+        check.className = "todo-check";
+        check.checked = task.done;
+        check.setAttribute("aria-label", task.text);
+
+        const toggle = () => {
+          task.done = !task.done;
+          if (task.done) pauseTaskTimer(task);
+          saveStore();
+          render();
+        };
+
+        check.addEventListener("change", toggle);
+
+        const text = document.createElement("span");
+        text.className = "todo-text";
+        text.textContent = task.text;
+        text.addEventListener("click", toggle);
+
+        const timerBox = document.createElement("div");
+        timerBox.className = "timer-box";
+
+        const timerBtn = document.createElement("button");
+        timerBtn.type = "button";
+        timerBtn.className = "timer-btn";
+        timerBtn.title = isRunning ? "Pausar cronómetro" : "Iniciar cronómetro";
+        timerBtn.textContent = isRunning ? "⏸" : "▶";
+        timerBtn.disabled = task.done;
+        timerBtn.addEventListener("click", () => {
+          if (typeof task.runningSince === "number") {
+            pauseTaskTimer(task);
+          } else {
+            pauseAllRunningExcept(task);
+            task.runningSince = Date.now();
+          }
+          saveStore();
+          render();
+        });
+
+        const timerReadout = document.createElement("span");
+        timerReadout.className = "timer-readout";
+        timerReadout.dataset.taskId = String(task.id);
+        timerReadout.textContent = formatDuration(getTaskElapsedMs(task));
+
+        timerBox.append(timerBtn, timerReadout);
+
+        const actions = document.createElement("div");
+        actions.className = "actions";
+
+        const upBtn = document.createElement("button");
+        upBtn.type = "button";
+        upBtn.className = "icon-btn";
+        upBtn.title = "Subir";
+        upBtn.textContent = "↑";
+        upBtn.disabled = realIndex === 0;
+        upBtn.addEventListener("click", () => moveTask(realIndex, -1));
+
+        const downBtn = document.createElement("button");
+        downBtn.type = "button";
+        downBtn.className = "icon-btn";
+        downBtn.title = "Bajar";
+        downBtn.textContent = "↓";
+        downBtn.disabled = realIndex === tasks.length - 1;
+        downBtn.addEventListener("click", () => moveTask(realIndex, 1));
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "icon-btn del";
+        delBtn.title = "Eliminar tarea";
+        delBtn.textContent = "✕";
+        delBtn.addEventListener("click", () => {
+          tasks.splice(realIndex, 1);
+          saveStore();
+          render();
+        });
+
+        actions.append(upBtn, downBtn, delBtn);
+        li.append(num, check, text, timerBox, actions);
+        listEl.appendChild(li);
+      });
+    }
+
+    function renderCalendar() {
+      const week = getWeekStats();
+      const todayStats = calcDayStats(getTasks(todayKey));
+      const todayFixed = calcFixedStats(todayKey);
+      const weekFixed = getWeekFixedConsistency();
+      calWeekPts.textContent = `${week.totalPoints} pts`;
+      calWeekAvg.textContent = `${week.avg.toFixed(1)} pts`;
+      calTodayPct.textContent = `${todayStats.pct}%`;
+      calTodayFixed.textContent = `${todayFixed.pct}%`;
+      calWeekFixed.textContent = `${weekFixed}%`;
+
+      const year = calCursor.getFullYear();
+      const month = calCursor.getMonth();
+      const monthName = new Intl.DateTimeFormat("es-ES", { month: "long", year: "numeric" }).format(calCursor);
+      calMonthTitle.textContent = monthName;
+
+      calGrid.innerHTML = "";
+      ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"].forEach(d => {
+        const wd = document.createElement("div");
+        wd.className = "cal-weekday";
+        wd.textContent = d;
+        calGrid.appendChild(wd);
+      });
+
+      const firstDay = new Date(year, month, 1);
+      const startOffset = (firstDay.getDay() + 6) % 7;
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      for (let i = 0; i < startOffset; i++) {
+        const empty = document.createElement("div");
+        empty.className = "cal-cell empty";
+        calGrid.appendChild(empty);
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dateKey = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        const tasks = Array.isArray(store[dateKey]) ? store[dateKey] : [];
+        const stats = calcDayStats(tasks);
+        const fixedStats = calcFixedStats(dateKey);
+        const showFixed = fixedTemplates.length > 0 && (fixedStats.done > 0 || dateKey === todayKey || tasks.length > 0);
+
+        const cell = document.createElement("button");
+        cell.type = "button";
+        cell.className = "cal-cell" + (dateKey === todayKey ? " today" : "");
+        cell.addEventListener("click", () => {
+          activeDateKey = dateKey;
+          currentView = "tasks";
+          render();
+        });
+
+        const dayNum = document.createElement("div");
+        dayNum.className = "cal-day-num";
+        dayNum.textContent = String(day);
+        cell.appendChild(dayNum);
+
+        if (tasks.length > 0 || showFixed) {
+          const metrics = document.createElement("div");
+          metrics.className = "cal-metrics";
+
+          if (tasks.length > 0) {
+            const pts = document.createElement("span");
+            pts.className = "cal-pts";
+            pts.textContent = `${stats.points} pts`;
+
+            const pct = document.createElement("span");
+            pct.className = "cal-pct";
+            pct.textContent = `Día ${stats.pct}%`;
+
+            const miniBar = document.createElement("div");
+            miniBar.className = "cal-mini-bar";
+            const fill = document.createElement("div");
+            fill.className = "cal-mini-fill";
+            fill.style.width = `${stats.pct}%`;
+            miniBar.appendChild(fill);
+
+            metrics.append(pts, pct, miniBar);
+          }
+
+          if (showFixed) {
+            const fPct = document.createElement("span");
+            fPct.className = "cal-fixed-pct";
+            fPct.textContent = `Fijas ${fixedStats.pct}%`;
+
+            const fBar = document.createElement("div");
+            fBar.className = "cal-mini-bar";
+            const fFill = document.createElement("div");
+            fFill.className = "cal-mini-fill fixed";
+            fFill.style.width = `${fixedStats.pct}%`;
+            fBar.appendChild(fFill);
+
+            metrics.append(fPct, fBar);
+          }
+
+          cell.appendChild(metrics);
+        }
+
+        calGrid.appendChild(cell);
+      }
+    }
+
+    function render() {
+      updateTabs();
+      updateHeader();
+      if (currentView === "calendar") {
+        renderCalendar();
+      } else {
+        renderTasks();
+      }
+    }
+
+    setInterval(() => {
+      if (currentView !== "tasks") return;
+      const tasks = getTasks();
+      let anyRunning = false;
+      tasks.forEach(task => {
+        if (typeof task.runningSince === "number") {
+          anyRunning = true;
+          const el = listEl.querySelector(`.timer-readout[data-task-id="${task.id}"]`);
+          if (el) el.textContent = formatDuration(getTaskElapsedMs(task));
+        }
+      });
+      if (anyRunning) updateTotalTimeDisplay();
+    }, 1000);
+
+    tabToday.addEventListener("click", () => {
+      activeDateKey = todayKey;
+      currentView = "tasks";
+      render();
+    });
+
+    tabTomorrow.addEventListener("click", () => {
+      activeDateKey = tomorrowKey;
+      currentView = "tasks";
+      render();
+    });
+
+    tabCalendar.addEventListener("click", () => {
+      currentView = "calendar";
+      render();
+    });
+
+    datePicker.addEventListener("change", () => {
+      if (datePicker.value) {
+        activeDateKey = datePicker.value;
+        currentView = "tasks";
+        render();
+      }
+    });
+
+    calPrev.addEventListener("click", () => {
+      calCursor.setMonth(calCursor.getMonth() - 1);
+      renderCalendar();
+    });
+
+    calNext.addEventListener("click", () => {
+      calCursor.setMonth(calCursor.getMonth() + 1);
+      renderCalendar();
+    });
+
+    calTodayJump.addEventListener("click", () => {
+      calCursor = keyToDateObj(todayKey);
+      calCursor.setDate(1);
+      renderCalendar();
+    });
+
+    fixedForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = fixedInput.value.trim();
+      if (!text) return;
+      fixedTemplates.push({ id: Date.now() + Math.random(), text });
+      fixedInput.value = "";
+      saveFixedTemplates();
+      render();
+      fixedInput.focus();
+    });
+
+    formEl.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = inputEl.value.trim();
+      if (!text) return;
+      getTasks().push({ id: Date.now(), text, done: false, elapsedMs: 0, runningSince: null });
+      inputEl.value = "";
+      saveStore();
+      render();
+      inputEl.focus();
+    });
+
+    hideEl.addEventListener("change", () => {
+      hideDone = hideEl.checked;
+      localStorage.setItem(HIDE_KEY, String(hideDone));
+      render();
+    });
+
+    clearBtn.addEventListener("click", () => {
+      store[activeDateKey] = getTasks().filter(t => !t.done);
+      saveStore();
+      render();
+    });
+
+    carryoverBtn.addEventListener("click", () => {
+      const prevTasks = Array.isArray(store[yesterdayKey]) ? store[yesterdayKey] : [];
+      const todayTasks = getTasks(todayKey);
+      const todayTexts = new Set(todayTasks.map(t => t.text));
+      prevTasks
+        .filter(t => !t.done && !todayTexts.has(t.text))
+        .forEach(t => todayTasks.push({ id: Date.now() + Math.random(), text: t.text, done: false, elapsedMs: 0, runningSince: null }));
+      saveStore();
+      render();
+    });
+
+    const CLOUD_CONFIG_KEY = "todo_diario_supabase_cfg_v1";
+    const cloudBtn = document.getElementById("cloud-btn");
+    const cloudLabel = document.getElementById("cloud-label");
+    const syncModal = document.getElementById("sync-modal");
+    const syncClose = document.getElementById("sync-close");
+    const sbUrlInput = document.getElementById("sb-url");
+    const sbKeyInput = document.getElementById("sb-key");
+    const sbSyncIdInput = document.getElementById("sb-sync-id");
+    const syncStatusLine = document.getElementById("sync-status-line");
+    const sbSaveConnect = document.getElementById("sb-save-connect");
+    const sbPullBtn = document.getElementById("sb-pull");
+    const sbDisconnectBtn = document.getElementById("sb-disconnect");
+    const exportJsonBtn = document.getElementById("export-json");
+    const importJsonInput = document.getElementById("import-json");
+
+    let cloudConfig = loadJson(CLOUD_CONFIG_KEY, {
+      url: "https://zuokmjswogurkdqfitfj.supabase.co",
+      key: "sb_publishable_0mJY9LV_014lT8ovLSCBuw_Ro0IEsWh",
+      syncId: "tareas-personales"
+    });
+    let cloudPushTimer = null;
+
+    function buildSupabaseHeaders(key, extra = {}) {
+      const headers = { apikey: key, ...extra };
+      if (key && key.startsWith("eyJ")) {
+        headers.Authorization = `Bearer ${key}`;
+      }
+      return headers;
+    }
+
+    function isCloudConfigured() {
+      return Boolean(cloudConfig && cloudConfig.url && cloudConfig.key && cloudConfig.syncId);
+    }
+
+    function updateCloudBadge(statusText = null) {
+      const ok = isCloudConfigured();
+      cloudBtn.classList.toggle("connected", ok);
+      cloudLabel.textContent = statusText || (ok ? "Nube ✓" : "Local");
+    }
+
+    function buildSyncPayload() {
+      return {
+        store,
+        fixedTemplates,
+        fixedDoneMap,
+        updatedAt: new Date().toISOString()
+      };
+    }
+
+    function applySyncPayload(payload) {
+      if (!payload || typeof payload !== "object") return false;
+      if (payload.store && typeof payload.store === "object") {
+        Object.keys(store).forEach(k => delete store[k]);
+        Object.assign(store, payload.store);
+        localStorage.setItem(DATA_KEY, JSON.stringify(store));
+      }
+      if (Array.isArray(payload.fixedTemplates)) {
+        fixedTemplates = payload.fixedTemplates;
+        localStorage.setItem(FIXED_TEMPLATES_KEY, JSON.stringify(fixedTemplates));
+      }
+      if (payload.fixedDoneMap && typeof payload.fixedDoneMap === "object" && !Array.isArray(payload.fixedDoneMap)) {
+        fixedDoneMap = payload.fixedDoneMap;
+        localStorage.setItem(FIXED_DONE_KEY, JSON.stringify(fixedDoneMap));
+      }
+      render();
+      return true;
+    }
+
+    async function pushToCloud(quiet = true) {
+      if (!isCloudConfigured()) return false;
+      const baseUrl = cloudConfig.url.replace(/\/+$/, "");
+      try {
+        if (!quiet) syncStatusLine.textContent = "Subiendo a Supabase...";
+        const res = await fetch(`${baseUrl}/rest/v1/todo_sync?on_conflict=sync_id`, {
+          method: "POST",
+          headers: buildSupabaseHeaders(cloudConfig.key, {
+            "Content-Type": "application/json",
+            Prefer: "resolution=merge-duplicates,return=minimal"
+          }),
+          body: JSON.stringify({
+            sync_id: cloudConfig.syncId,
+            payload: buildSyncPayload(),
+            updated_at: new Date().toISOString()
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        updateCloudBadge("Nube ✓");
+        if (!quiet) syncStatusLine.textContent = "Sincronizado correctamente en la nube.";
+        return true;
+      } catch (err) {
+        updateCloudBadge("Error nube");
+        if (!quiet) syncStatusLine.textContent = `No se pudo sincronizar (${err.message}). Verifica URL, clave y tabla todo_sync.`;
+        return false;
+      }
+    }
+
+    async function pullFromCloud(quiet = true) {
+      if (!isCloudConfigured()) return false;
+      const baseUrl = cloudConfig.url.replace(/\/+$/, "");
+      try {
+        if (!quiet) syncStatusLine.textContent = "Consultando Supabase...";
+        const res = await fetch(
+          `${baseUrl}/rest/v1/todo_sync?sync_id=eq.${encodeURIComponent(cloudConfig.syncId)}&select=payload,updated_at`,
+          {
+            headers: buildSupabaseHeaders(cloudConfig.key)
+          }
+        );
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const rows = await res.json();
+        if (Array.isArray(rows) && rows.length > 0 && rows[0].payload) {
+          applySyncPayload(rows[0].payload);
+          updateCloudBadge("Nube ✓");
+          if (!quiet) syncStatusLine.textContent = "Datos descargados y actualizados.";
+          return true;
+        }
+        if (quiet) {
+          await pushToCloud(true);
+          return true;
+        }
+        if (!quiet) syncStatusLine.textContent = "Aún no hay datos en ese ID; puedes guardar y subir los actuales.";
+        return false;
+      } catch (err) {
+        updateCloudBadge("Error nube");
+        if (!quiet) syncStatusLine.textContent = `Error al conectar (${err.message}).`;
+        return false;
+      }
+    }
+
+    function scheduleCloudPush() {
+      if (!isCloudConfigured()) return;
+      clearTimeout(cloudPushTimer);
+      cloudPushTimer = setTimeout(() => { pushToCloud(true); }, 700);
+    }
+
+    cloudBtn.addEventListener("click", () => {
+      sbUrlInput.value = cloudConfig.url || "";
+      sbKeyInput.value = cloudConfig.key || "";
+      sbSyncIdInput.value = cloudConfig.syncId || "";
+      syncStatusLine.textContent = isCloudConfigured() ? "Conectado a Supabase." : "Modo local (sin nube configurada).";
+      syncModal.hidden = false;
+    });
+
+    syncClose.addEventListener("click", () => { syncModal.hidden = true; });
+    syncModal.addEventListener("click", (e) => {
+      if (e.target === syncModal) syncModal.hidden = true;
+    });
+
+    sbSaveConnect.addEventListener("click", async () => {
+      const url = sbUrlInput.value.trim();
+      const key = sbKeyInput.value.trim();
+      const syncId = sbSyncIdInput.value.trim();
+      if (!url || !key || !syncId) {
+        syncStatusLine.textContent = "Completa la URL, la Anon Key y el ID compartido.";
+        return;
+      }
+      cloudConfig = { url, key, syncId };
+      localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cloudConfig));
+      updateCloudBadge("Conectando...");
+      const ok = await pushToCloud(false);
+      if (ok) setTimeout(() => { syncModal.hidden = true; }, 600);
+    });
+
+    sbPullBtn.addEventListener("click", async () => {
+      const url = sbUrlInput.value.trim();
+      const key = sbKeyInput.value.trim();
+      const syncId = sbSyncIdInput.value.trim();
+      if (!url || !key || !syncId) {
+        syncStatusLine.textContent = "Completa la URL, la Anon Key y el ID compartido.";
+        return;
+      }
+      cloudConfig = { url, key, syncId };
+      localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(cloudConfig));
+      await pullFromCloud(false);
+    });
+
+    sbDisconnectBtn.addEventListener("click", () => {
+      cloudConfig = { url: "", key: "", syncId: "" };
+      localStorage.removeItem(CLOUD_CONFIG_KEY);
+      sbUrlInput.value = "";
+      sbKeyInput.value = "";
+      sbSyncIdInput.value = "";
+      updateCloudBadge("Local");
+      syncStatusLine.textContent = "Desconectado. Tus datos siguen guardados localmente.";
+    });
+
+    exportJsonBtn.addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(buildSyncPayload(), null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `tareas-respaldo-${todayKey}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      syncStatusLine.textContent = "Respaldo JSON descargado.";
+    });
+
+    importJsonInput.addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || ""));
+          if (applySyncPayload(parsed)) {
+            scheduleCloudPush();
+            syncStatusLine.textContent = "Respaldo importado correctamente.";
+          } else {
+            syncStatusLine.textContent = "El archivo no tiene el formato esperado.";
+          }
+        } catch (_) {
+          syncStatusLine.textContent = "No se pudo leer el archivo JSON.";
+        }
+      };
+      reader.readAsText(file);
+      importJsonInput.value = "";
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && isCloudConfigured()) {
+        pullFromCloud(true);
+      }
+    });
+
+    if ("serviceWorker" in navigator && (location.protocol === "http:" || location.protocol === "https:")) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
+
+    updateCloudBadge();
+    render();
+    if (isCloudConfigured()) {
+      pullFromCloud(true);
+    }
+  </script>
+</body>
+</html>
