@@ -1479,11 +1479,6 @@
       return {};
     }
 
-    function saveStore() {
-      localStorage.setItem(DATA_KEY, JSON.stringify(store));
-      scheduleCloudPush();
-    }
-
     function loadJson(key, fallback) {
       try {
         const raw = localStorage.getItem(key);
@@ -1493,6 +1488,27 @@
         }
       } catch (_) {}
       return fallback;
+    }
+
+    const CLOUD_CONFIG_KEY = "todo_diario_supabase_cfg_v1";
+    let cloudConfig = loadJson(CLOUD_CONFIG_KEY, {
+      url: "https://zuokmjswogurkdqfitfj.supabase.co",
+      key: "sb_publishable_0mJY9LV_014lT8ovLSCBuw_Ro0IEsWh",
+      syncId: "tareas-personales"
+    });
+    let cloudPushTimer = null;
+
+    function buildSupabaseHeaders(key, extra = {}) {
+      const headers = { apikey: key, ...extra };
+      if (key && key.startsWith("eyJ")) {
+        headers.Authorization = `Bearer ${key}`;
+      }
+      return headers;
+    }
+
+    function saveStore(skipPush = false) {
+      localStorage.setItem(DATA_KEY, JSON.stringify(store));
+      if (!skipPush) scheduleCloudPush();
     }
 
     let fixedTemplates = loadJson(FIXED_TEMPLATES_KEY, []);
@@ -1555,7 +1571,7 @@
     if (!localStorage.getItem(SEEDED_KEY)) {
       if (!store[todayKey] || store[todayKey].length === 0) {
         store[todayKey] = INITIAL_TASKS.map(t => ({ ...t }));
-        saveStore();
+        saveStore(true);
       }
       localStorage.setItem(SEEDED_KEY, "true");
     }
@@ -2194,7 +2210,6 @@
       render();
     });
 
-    const CLOUD_CONFIG_KEY = "todo_diario_supabase_cfg_v1";
     const cloudBtn = document.getElementById("cloud-btn");
     const cloudLabel = document.getElementById("cloud-label");
     const syncModal = document.getElementById("sync-modal");
@@ -2208,21 +2223,6 @@
     const sbDisconnectBtn = document.getElementById("sb-disconnect");
     const exportJsonBtn = document.getElementById("export-json");
     const importJsonInput = document.getElementById("import-json");
-
-    let cloudConfig = loadJson(CLOUD_CONFIG_KEY, {
-      url: "https://zuokmjswogurkdqfitfj.supabase.co",
-      key: "sb_publishable_0mJY9LV_014lT8ovLSCBuw_Ro0IEsWh",
-      syncId: "tareas-personales"
-    });
-    let cloudPushTimer = null;
-
-    function buildSupabaseHeaders(key, extra = {}) {
-      const headers = { apikey: key, ...extra };
-      if (key && key.startsWith("eyJ")) {
-        headers.Authorization = `Bearer ${key}`;
-      }
-      return headers;
-    }
 
     function isCloudConfigured() {
       return Boolean(cloudConfig && cloudConfig.url && cloudConfig.key && cloudConfig.syncId);
